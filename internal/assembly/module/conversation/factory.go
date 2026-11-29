@@ -5,6 +5,7 @@ import (
 
 	toolsdk "github.com/domainry/domainry-tools-sdk"
 	analysistools "github.com/domainry/domainry-tools/internal/adapter/analysistools"
+	businesstools "github.com/domainry/domainry-tools/internal/adapter/businesstools"
 	mcptools "github.com/domainry/domainry-tools/internal/adapter/mcptools"
 	reporttools "github.com/domainry/domainry-tools/internal/adapter/reporttools"
 	application "github.com/domainry/domainry-tools/internal/application/tool"
@@ -15,7 +16,12 @@ type factory struct{}
 func NewFactory() toolsdk.ConversationToolFactory { return factory{} }
 
 func (factory) ConversationToolDefinitions(capabilities toolsdk.ConversationToolCapabilities) []toolsdk.Definition {
-	definitions := append(toolsdk.ReportQueryDefinitions(), toolsdk.AnalysisDefinitions()...)
+	definitions := []toolsdk.Definition{}
+	if capabilities.Business {
+		definitions = append(definitions, businesstools.Definitions()...)
+	}
+	definitions = append(definitions, toolsdk.ReportQueryDefinitions()...)
+	definitions = append(definitions, toolsdk.AnalysisDefinitions()...)
 	if capabilities.MCP {
 		definitions = append(definitions, toolsdk.MCPDefinitions()...)
 	}
@@ -27,6 +33,12 @@ func (f factory) AssembleConversationTools(input toolsdk.ConversationToolAssembl
 		return nil, fmt.Errorf("conversation tool assembly is incomplete")
 	}
 	registry := application.NewRegistry()
+	if input.BusinessSource != nil {
+		business := &businesstools.Adapter{Source: input.BusinessSource, Authorize: application.Authorizer(input.Authorize)}
+		if err := business.Register(registry); err != nil {
+			return nil, err
+		}
+	}
 	report := &reporttools.Adapter{Source: input.ReportSource, Authorize: application.Authorizer(input.Authorize)}
 	if err := report.Register(registry); err != nil {
 		return nil, err
@@ -55,7 +67,7 @@ func (f factory) AssembleConversationTools(input toolsdk.ConversationToolAssembl
 			return nil, err
 		}
 	}
-	definitions := f.ConversationToolDefinitions(toolsdk.ConversationToolCapabilities{MCP: input.MCP != nil})
+	definitions := f.ConversationToolDefinitions(toolsdk.ConversationToolCapabilities{Business: input.BusinessSource != nil, MCP: input.MCP != nil})
 	keys := make([]string, 0, len(definitions))
 	for _, definition := range definitions {
 		keys = append(keys, definition.Key)
