@@ -36,12 +36,19 @@ type Registration struct {
 }
 
 type Registry struct {
-	mu      sync.RWMutex
-	entries map[string]Registration
-	sealed  bool
+	mu       sync.RWMutex
+	entries  map[string]Registration
+	observer OperationObserver
+	sealed   bool
 }
 
-func NewRegistry() *Registry { return &Registry{entries: map[string]Registration{}} }
+func NewRegistry(observers ...OperationObserver) *Registry {
+	observer := OperationObserver(noopOperationObserver{})
+	if len(observers) > 0 && observers[0] != nil {
+		observer = observers[0]
+	}
+	return &Registry{entries: map[string]Registration{}, observer: observer}
+}
 
 func copyDefinition(in sdk.Definition) sdk.Definition {
 	in.InputSchema = append(json.RawMessage(nil), in.InputSchema...)
@@ -108,7 +115,7 @@ func (r *Registry) Register(in Registration) error {
 func (r *Registry) Select(keys []string) (*Selection, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	out := &Selection{entries: map[string]Registration{}}
+	out := &Selection{entries: map[string]Registration{}, observer: r.observer}
 	for _, key := range keys {
 		if _, duplicate := out.entries[key]; duplicate {
 			return nil, fmt.Errorf("duplicate selected tool %q", key)
@@ -124,7 +131,10 @@ func (r *Registry) Select(keys []string) (*Selection, error) {
 	return out, nil
 }
 
-type Selection struct{ entries map[string]Registration }
+type Selection struct {
+	entries  map[string]Registration
+	observer OperationObserver
+}
 
 func (s *Selection) ConversationTools(ctx context.Context, a sdk.Authority) ([]sdk.Definition, error) {
 	out := []sdk.Definition{}
@@ -163,7 +173,7 @@ func (s *Selection) AuthorizeConversationTool(ctx context.Context, in sdk.Reques
 	return entry.Authorize(ctx, in)
 }
 
-func (s *Selection) invoke(ctx context.Context, in sdk.Request, reconcile bool) (sdk.Result, error) {
+func (s *Selection) invoke(ctx context.Context, in sdk.Request, reconcile bool) (result sdk.Result, err error) {
 	if in.OutcomeInspectionToken != "" {
 		return sdk.Result{}, denied()
 	}
@@ -184,15 +194,18 @@ func (s *Selection) invoke(ctx context.Context, in sdk.Request, reconcile bool) 
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(entry.Definition.TimeoutMillis)*time.Millisecond)
 	defer cancel()
-	var result sdk.Result
+	handler := entry.Invoke
+	operation := "invoke"
 	if reconcile {
 		if entry.Reconcile == nil {
 			return sdk.Result{}, fmt.Errorf("tool has no reconciliation operation")
 		}
-		result, err = entry.Reconcile(ctx, in)
-	} else {
-		result, err = entry.Invoke(ctx, in)
+		handler = entry.Reconcile
+		operation = "reconcile"
 	}
+	ctx, finish := s.observer.Start(ctx, operation)
+	defer func() { finish(result, err) }()
+	result, err = handler(ctx, in)
 	if err != nil {
 		return result, err
 	}
@@ -204,6 +217,7 @@ func (s *Selection) invoke(ctx context.Context, in sdk.Request, reconcile bool) 
 	}
 	return result, nil
 }
+
 func (s *Selection) InvokeConversationTool(ctx context.Context, in sdk.Request) (sdk.Result, error) {
 	return s.invoke(ctx, in, false)
 }
@@ -259,7 +273,7 @@ func (s *Selection) AuthorizeConversationToolResultRead(ctx context.Context, in 
 	return ctx.Err()
 }
 
-func (s *Selection) InspectConversationToolOutcome(ctx context.Context, in sdk.Request) (sdk.Result, error) {
+func (s *Selection) InspectConversationToolOutcome(ctx context.Context, in sdk.Request) (out sdk.Result, err error) {
 	entry, err := s.entry(in)
 	if err != nil {
 		return sdk.Result{}, err
@@ -280,7 +294,9 @@ func (s *Selection) InspectConversationToolOutcome(ctx context.Context, in sdk.R
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(entry.Definition.TimeoutMillis)*time.Millisecond)
 	defer cancel()
-	out, err := entry.InspectOutcome(ctx, in)
+	ctx, finish := s.observer.Start(ctx, "inspect_outcome")
+	defer func() { finish(out, err) }()
+	out, err = entry.InspectOutcome(ctx, in)
 	if err != nil {
 		return sdk.Result{}, err
 	}

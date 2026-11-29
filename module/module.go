@@ -18,6 +18,7 @@ import (
 	application "github.com/domainry/domainry-tools/internal/application/tool"
 	conversationassembly "github.com/domainry/domainry-tools/internal/assembly/module/conversation"
 	preferences "github.com/domainry/domainry-tools/internal/assembly/module/preferences"
+	"github.com/domainry/domainry-tools/internal/infrastructure/observability"
 	preferenceshttp "github.com/domainry/domainry-tools/internal/transport/http/preferences"
 )
 
@@ -48,7 +49,9 @@ type ResultAuthorizer = application.ResultAuthorizer
 type Registration = application.Registration
 type Registry = application.Registry
 
-func NewRegistry() *Registry { return application.NewRegistry() }
+func NewRegistry() *Registry {
+	return application.NewRegistry(observability.NewToolOperationObserver())
+}
 
 type Selection = application.Selection
 type RecordSpec = recordtools.Spec

@@ -9,6 +9,7 @@ import (
 	mcptools "github.com/domainry/domainry-tools/internal/adapter/mcptools"
 	reporttools "github.com/domainry/domainry-tools/internal/adapter/reporttools"
 	application "github.com/domainry/domainry-tools/internal/application/tool"
+	"github.com/domainry/domainry-tools/internal/infrastructure/observability"
 )
 
 type factory struct{}
@@ -32,7 +33,7 @@ func (f factory) AssembleConversationTools(input toolsdk.ConversationToolAssembl
 	if input.Base == nil || input.ReportSource == nil || input.AnalysisSource == nil || input.Authorize == nil {
 		return nil, fmt.Errorf("conversation tool assembly is incomplete")
 	}
-	registry := application.NewRegistry()
+	registry := application.NewRegistry(observability.NewToolOperationObserver())
 	if input.BusinessSource != nil {
 		business := &businesstools.Adapter{Source: input.BusinessSource, Authorize: application.Authorizer(input.Authorize)}
 		if err := business.Register(registry); err != nil {

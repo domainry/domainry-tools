@@ -10,6 +10,20 @@ import (
 	sdk "github.com/domainry/domainry-tools-sdk"
 )
 
+type observedToolOperation struct {
+	operation string
+	result    sdk.Result
+	err       error
+}
+
+type recordingOperationObserver struct{ observed *[]observedToolOperation }
+
+func (o recordingOperationObserver) Start(ctx context.Context, operation string) (context.Context, func(sdk.Result, error)) {
+	return ctx, func(result sdk.Result, err error) {
+		*o.observed = append(*o.observed, observedToolOperation{operation: operation, result: result, err: err})
+	}
+}
+
 func TestSelectionsValidateAndReauthorize(t *testing.T) {
 	r := NewRegistry()
 	allowed := true
@@ -173,5 +187,51 @@ func TestOutcomeInspectionCannotInvokeOrRetry(t *testing.T) {
 	}
 	if writes != 0 || reads != 1 {
 		t.Fatalf("reads %d writes %d", reads, writes)
+	}
+}
+
+func TestToolExecutionReportsOnlyExecutedOperations(t *testing.T) {
+	var observed []observedToolOperation
+	registry := NewRegistry(recordingOperationObserver{observed: &observed})
+	definition := sdk.Definition{Key: "observed_write", Version: "1", Description: "Observed write", ActionKey: "records.write", Effect: "write", Idempotency: "key", InputSchema: json.RawMessage(`{"type":"object"}`), OutputSchema: json.RawMessage(`{"type":"object"}`), TimeoutMillis: 1000, MaxOutputBytes: 1024}
+	authorize := func(context.Context, sdk.Request) (sdk.Authorization, error) {
+		return sdk.Authorization{Granted: true}, nil
+	}
+	completed := func(context.Context, sdk.Request) (sdk.Result, error) {
+		return sdk.Result{Status: "completed", Content: json.RawMessage(`{}`)}, nil
+	}
+	if err := registry.Register(Registration{
+		Definition:     definition,
+		Authorize:      authorize,
+		Invoke:         completed,
+		Reconcile:      func(context.Context, sdk.Request) (sdk.Result, error) { return sdk.Result{Status: "uncertain"}, nil },
+		InspectOutcome: completed,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	selection, err := registry.Select([]string{definition.Key})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := sdk.Request{Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: `{}`}, IdempotencyKey: "request-1"}
+	if _, err = selection.InvokeConversationTool(t.Context(), request); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = selection.ReconcileConversationTool(t.Context(), request); err != nil {
+		t.Fatal(err)
+	}
+	request.OutcomeInspectionToken = "inspect-1"
+	if _, err = selection.InspectConversationToolOutcome(t.Context(), request); err != nil {
+		t.Fatal(err)
+	}
+	wantOperations := []string{"invoke", "reconcile", "inspect_outcome"}
+	wantStatuses := []string{"completed", "uncertain", "completed"}
+	if len(observed) != len(wantOperations) {
+		t.Fatalf("observed operations=%+v", observed)
+	}
+	for index := range wantOperations {
+		if observed[index].operation != wantOperations[index] || observed[index].result.Status != wantStatuses[index] || observed[index].err != nil {
+			t.Fatalf("observed[%d]=%+v", index, observed[index])
+		}
 	}
 }

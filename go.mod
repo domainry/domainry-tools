@@ -30,8 +30,8 @@ require (
 
 require (
 	github.com/domainry/domainry-agent-sdk v0.1.66-0.20261129094002-32bd55361f4e
-	github.com/domainry/domainry-connector-sdk v0.1.25
-	github.com/domainry/domainry-foundation v0.2.29
+	github.com/domainry/domainry-connector-sdk v0.1.26
+	github.com/domainry/domainry-foundation v0.2.33
 	github.com/domainry/domainry-identity-sdk v0.1.46
 	github.com/domainry/domainry-integration-sdk v0.1.31
 	github.com/domainry/domainry-knowledge-sdk v0.1.47
