@@ -148,6 +148,49 @@ func TestBusinessReadAdapterRejectsSourceAndResponseChanges(t *testing.T) {
 	}
 }
 
+func TestBusinessReadAdapterRejectsOpenFilterValuesBeforeSource(t *testing.T) {
+	source := &sourceFixture{identity: "runtime-business:test", allowed: true}
+	adapter := &Adapter{Source: func() sdk.ConversationBusinessSource { return source }, Authorize: func(context.Context, sdk.Request) (sdk.Authorization, error) {
+		return sdk.Authorization{Granted: true}, nil
+	}}
+	registry := tools.NewRegistry()
+	if err := adapter.Register(registry); err != nil {
+		t.Fatal(err)
+	}
+	definition := queryDefinition(t)
+	if definition.Version != "2" {
+		t.Fatalf("query_records version=%s, want 2", definition.Version)
+	}
+	host, err := registry.Select([]string{definition.Key})
+	if err != nil {
+		t.Fatal(err)
+	}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	for _, arguments := range []string{
+		`{"object_key":"account","filters":[{"field":"name","operator":"eq","value":null}]}`,
+		`{"object_key":"account","filters":[{"field":"name","operator":"eq","value":{"untyped":true}}]}`,
+		`{"object_key":"account","filters":[{"field":"name","operator":"contains","value":1}]}`,
+		`{"object_key":"account","filters":[{"field":"status","operator":"in","value":"open"}]}`,
+		`{"object_key":"account","filters":[{"field":"owner","operator":"is_null","value":"null"}]}`,
+	} {
+		request := sdk.Request{Authority: authority, Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: arguments}}
+		if _, err := host.InvokeConversationTool(t.Context(), request); err == nil {
+			t.Errorf("open filter value was accepted: %s", arguments)
+		}
+	}
+	if source.readCalls != 0 {
+		t.Fatalf("source was called %d times for schema-invalid filters", source.readCalls)
+	}
+
+	request := sdk.Request{Authority: authority, Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: `{"object_key":"account","fields":["name"],"filters":[{"field":"name","operator":"eq","value":"Acme"}]}`}}
+	if _, err := host.InvokeConversationTool(t.Context(), request); err != nil {
+		t.Fatalf("typed filter was rejected: %v", err)
+	}
+	if source.readCalls != 1 {
+		t.Fatalf("typed filter source calls=%d, want 1", source.readCalls)
+	}
+}
+
 func TestBusinessCatalogUsesRuntimeEvidence(t *testing.T) {
 	source := &sourceFixture{identity: "runtime-business:test", allowed: true}
 	adapter := &Adapter{Source: func() sdk.ConversationBusinessSource { return source }, Authorize: func(context.Context, sdk.Request) (sdk.Authorization, error) {
