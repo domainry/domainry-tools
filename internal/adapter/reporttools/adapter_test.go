@@ -83,7 +83,7 @@ func toolFixture(t *testing.T) (*Adapter, *tools.Selection, *sourceFixture, sdk.
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "r1", WorkspaceID: "w1", UserID: "alice"}, Definition: Definitions()[0], Call: sdk.Call{ID: "call-1", Name: Key, Arguments: `{"operation":"query","report_key":"sales","parameters":{"minimum":9007199254740993},"page_size":1}`}}
+	in := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "r1", TenantID: "w1", UserID: "alice"}, Definition: Definitions()[0], Call: sdk.Call{ID: "call-1", Name: Key, Arguments: `{"operation":"query","report_key":"sales","parameters":{"minimum":9007199254740993},"page_size":1}`}}
 	return a, selected, s, in, &granted
 }
 func TestReportToolExecutesOwnerAndRevalidatesSavedRowsWithoutQuery(t *testing.T) {

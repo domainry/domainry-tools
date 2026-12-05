@@ -21,8 +21,8 @@ type accountReadFixture struct {
 }
 
 func newAccountReadFixture() *accountReadFixture {
-	f := &accountReadFixture{toolAllowed: true, listAccess: integration.ConnectionAccountAccess{Personal: true, Workspace: true}, readAccess: integration.ConnectionAccountAccess{Personal: true, Workspace: true}, blocked: map[string]bool{}}
-	f.accounts = []integration.ConnectionAccount{{Key: "account", WorkspaceID: "workspace", ConnectorKey: "account-provider", ProviderKey: "account-provider", Name: "账号", Scope: integration.ConnectionAccountScopePersonal, OwnerUserID: "alice", Status: "active", UpdatedAt: "revision-1", Readiness: &integration.ConnectionAccountReadiness{Available: true}}}
+	f := &accountReadFixture{toolAllowed: true, listAccess: integration.ConnectionAccountAccess{Personal: true, Tenant: true}, readAccess: integration.ConnectionAccountAccess{Personal: true, Tenant: true}, blocked: map[string]bool{}}
+	f.accounts = []integration.ConnectionAccount{{Key: "account", TenantID: "tenant", ConnectorKey: "account-provider", ProviderKey: "account-provider", Name: "账号", Scope: integration.ConnectionAccountScopePersonal, OwnerUserID: "alice", Status: "active", UpdatedAt: "revision-1", Readiness: &integration.ConnectionAccountReadiness{Available: true}}}
 	return f
 }
 func (f *accountReadFixture) set(v any) { f.payload, _ = json.Marshal(v) }
@@ -36,7 +36,7 @@ func (f *accountReadFixture) subject(_ context.Context, a sdk.Authority, action 
 	} else if action != integration.ActionIntegrationConnectionAccountsRead {
 		return integration.ConnectionAccountSubject{}, fmt.Errorf("unexpected action %s", action)
 	}
-	s := integration.ConnectionAccountSubject{WorkspaceID: a.WorkspaceID, UserID: a.UserID, Access: access}
+	s := integration.ConnectionAccountSubject{TenantID: a.TenantID, UserID: a.UserID, Access: access}
 	if f.mismatchSubject {
 		s.UserID = "other"
 	}
@@ -50,13 +50,13 @@ func (f *accountReadFixture) AuthorizeConnectionAccountRead(_ context.Context, s
 		return integration.ConnectionAccountReadAccess{}, fmt.Errorf("denied")
 	}
 	for _, a := range f.accounts {
-		if a.Key != key || a.WorkspaceID != s.WorkspaceID || a.Status != "active" {
+		if a.Key != key || a.TenantID != s.TenantID || a.Status != "active" {
 			continue
 		}
-		if a.Scope == integration.ConnectionAccountScopePersonal && (!s.Access.Personal || a.OwnerUserID != s.UserID) || a.Scope == integration.ConnectionAccountScopeWorkspace && !s.Access.Workspace {
+		if a.Scope == integration.ConnectionAccountScopePersonal && (!s.Access.Personal || a.OwnerUserID != s.UserID) || a.Scope == integration.ConnectionAccountScopeTenant && !s.Access.Tenant {
 			continue
 		}
-		source := integration.ConnectionAccountReadSource{WorkspaceID: s.WorkspaceID, ConnectionKey: key, ConnectorKey: a.ConnectorKey, ProviderKey: a.ProviderKey, AccountUpdatedAt: a.UpdatedAt, Operation: op.Operation, ContractSHA256: op.ContractSHA256}
+		source := integration.ConnectionAccountReadSource{TenantID: s.TenantID, ConnectionKey: key, ConnectorKey: a.ConnectorKey, ProviderKey: a.ProviderKey, AccountUpdatedAt: a.UpdatedAt, Operation: op.Operation, ContractSHA256: op.ContractSHA256}
 		return integration.ConnectionAccountReadAccess{Source: source}, nil
 	}
 	return integration.ConnectionAccountReadAccess{}, fmt.Errorf("denied")

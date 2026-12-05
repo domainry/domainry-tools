@@ -82,7 +82,7 @@ func (a *Adapter) authorize(ctx context.Context, request sdk.Request) (sdk.Autho
 	_, known := definition(request.Definition.Key)
 	authorization.Granted = known && request.Authority.Known &&
 		strings.TrimSpace(request.Authority.RuntimeID) != "" &&
-		strings.TrimSpace(request.Authority.WorkspaceID) != "" &&
+		strings.TrimSpace(request.Authority.TenantID) != "" &&
 		strings.TrimSpace(request.Authority.UserID) != "" && a.source() != nil
 	return authorization, nil
 }
@@ -92,7 +92,7 @@ func failure(class sdk.ErrorClass, code string) error {
 }
 
 func scopeDigest(source string, authority sdk.Authority) string {
-	raw, _ := json.Marshal([]string{source, authority.RuntimeID, authority.WorkspaceID, authority.UserID})
+	raw, _ := json.Marshal([]string{source, authority.RuntimeID, authority.TenantID, authority.UserID})
 	digest := sha256.Sum256(raw)
 	return hex.EncodeToString(digest[:])
 }

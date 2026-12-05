@@ -17,7 +17,7 @@ func TestSharedAccountWriteResultReadUsesOriginalActorAfterCheckingCurrentReader
 		t.Run(key, func(t *testing.T) {
 			f := newAccountWriteFixture()
 			f.strictReceipts = true
-			f.accounts[0].Scope, f.accounts[0].OwnerUserID = integration.ConnectionAccountScopeWorkspace, ""
+			f.accounts[0].Scope, f.accounts[0].OwnerUserID = integration.ConnectionAccountScopeTenant, ""
 			selected := f.selection(t)
 			request := writeRequest(t, key, writePayload(key))
 			request.Authority.RoleKey = "professional"
@@ -32,12 +32,12 @@ func TestSharedAccountWriteResultReadUsesOriginalActorAfterCheckingCurrentReader
 			approvals := f.verifyCalls
 			f.writeAccess, f.toolAllowed, f.approved = integration.ConnectionAccountAccess{}, false, false
 			if err := selected.AuthorizeConversationToolResultRead(t.Context(), request, saved); err != nil {
-				t.Fatal("authorized workspace reader could not verify the original actor's receipt", err)
+				t.Fatal("authorized tenant reader could not verify the original actor's receipt", err)
 			}
 			if len(f.writes) != 1 || f.verifyCalls != approvals || len(f.lookups) != 1 || !reflect.DeepEqual(f.lookups[0], f.writes[0]) {
 				t.Fatal("shared reading changed the original request or repeated an effect/approval")
 			}
-			for _, scenario := range []string{"reader_scope", "personal_account", "unknown_producer", "wrong_runtime", "wrong_workspace", "wrong_actor", "withdraw_during_lookup"} {
+			for _, scenario := range []string{"reader_scope", "personal_account", "unknown_producer", "wrong_runtime", "wrong_tenant", "wrong_actor", "withdraw_during_lookup"} {
 				t.Run(scenario, func(t *testing.T) {
 					priorAccess, priorAccount := f.readAccess, f.accounts[0]
 					changed := request
@@ -46,19 +46,19 @@ func TestSharedAccountWriteResultReadUsesOriginalActorAfterCheckingCurrentReader
 					defer func() { f.readAccess, f.accounts[0], f.afterLookup = priorAccess, priorAccount, nil }()
 					switch scenario {
 					case "reader_scope":
-						f.readAccess.Workspace = false
+						f.readAccess.Tenant = false
 					case "personal_account":
 						f.accounts[0].Scope, f.accounts[0].OwnerUserID = integration.ConnectionAccountScopePersonal, producer.UserID
 					case "unknown_producer":
 						changedProducer.Known = false
 					case "wrong_runtime":
 						changedProducer.RuntimeID = "other"
-					case "wrong_workspace":
-						changedProducer.WorkspaceID = "other"
+					case "wrong_tenant":
+						changedProducer.TenantID = "other"
 					case "wrong_actor":
 						changedProducer.UserID = "mallory"
 					case "withdraw_during_lookup":
-						f.afterLookup = func() { f.readAccess.Workspace = false }
+						f.afterLookup = func() { f.readAccess.Tenant = false }
 					}
 					if err := selected.AuthorizeConversationToolResultRead(t.Context(), changed, saved); err == nil {
 						t.Fatal("shared receipt accepted an unauthorized reader or incorrect original actor")
@@ -116,7 +116,7 @@ func TestAccountWriteResultReadUsesOriginalLedgerWithoutExecutionOrApproval(t *t
 }
 
 func TestAccountWriteResultReadRejectsChangedOriginalAndUnknownReceipt(t *testing.T) {
-	for _, scenario := range []string{"id", "payload", "actor", "workspace", "resource", "timestamp", "body", "account", "operation", "unknown", "missing", "failed", "receipt", "cancelled"} {
+	for _, scenario := range []string{"id", "payload", "actor", "tenant", "resource", "timestamp", "body", "account", "operation", "unknown", "missing", "failed", "receipt", "cancelled"} {
 		t.Run(scenario, func(t *testing.T) {
 			f := newAccountWriteFixture()
 			f.strictReceipts = true
@@ -134,8 +134,8 @@ func TestAccountWriteResultReadRejectsChangedOriginalAndUnknownReceipt(t *testin
 				request.Call.Arguments = strings.Replace(request.Call.Arguments, "完整正文", "changed", 1)
 			case "actor":
 				request.Authority.UserID = "other"
-			case "workspace":
-				request.Authority.WorkspaceID = "other"
+			case "tenant":
+				request.Authority.TenantID = "other"
 			case "resource":
 				saved.ResourceID = "other"
 			case "timestamp":

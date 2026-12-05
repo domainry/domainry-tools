@@ -63,7 +63,7 @@ func (a *WriteAdapter) accounts(ctx context.Context, r sdk.Request) (sdk.Result,
 	}
 	accounts = append([]integration.ConnectionAccount(nil), accounts...)
 	sort.Slice(accounts, func(i, j int) bool { return accounts[i].Key < accounts[j].Key })
-	identity := []string{ls.WorkspaceID, ls.UserID, in.Operation}
+	identity := []string{ls.TenantID, ls.UserID, in.Operation}
 	for _, v := range accounts {
 		identity = append(identity, v.Key, v.UpdatedAt)
 	}

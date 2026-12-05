@@ -35,7 +35,7 @@ func TestIndependentResultReadRequiresExplicitCurrentSourcePolicy(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "reader"}, Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: `{"id":"saved"}`}}
+	request := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "reader"}, Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: `{"id":"saved"}`}}
 	result := sdk.Result{Status: "completed", Content: json.RawMessage(`{"id":"saved"}`)}
 	if err := selected.AuthorizeConversationToolResultRead(t.Context(), request, result); err != nil || executionChecks != 0 || sourceChecks != 1 {
 		t.Fatalf("independent read: %v, execution=%d source=%d", err, executionChecks, sourceChecks)

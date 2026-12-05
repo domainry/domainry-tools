@@ -284,7 +284,7 @@ func sanitizeSchemaValue(value any, depth int) (any, error) {
 }
 
 func readSourceMatches(source integration.ConnectionAccountReadSource, subject integration.ConnectionAccountSubject, accountKey, accountUpdatedAt string) bool {
-	return source.WorkspaceID == subject.WorkspaceID && source.ConnectionKey == accountKey && source.ConnectorKey == mcptool.ConnectorKey && source.ProviderKey == mcptool.ProviderKey && source.AccountUpdatedAt == accountUpdatedAt && source.Operation == mcptool.ListToolsOperationKey && source.ContractSHA256 == mcptool.ListToolsOperationSHA256
+	return source.TenantID == subject.TenantID && source.ConnectionKey == accountKey && source.ConnectorKey == mcptool.ConnectorKey && source.ProviderKey == mcptool.ProviderKey && source.AccountUpdatedAt == accountUpdatedAt && source.Operation == mcptool.ListToolsOperationKey && source.ContractSHA256 == mcptool.ListToolsOperationSHA256
 }
 
 func (a *Adapter) validateCurrentRemoteTool(ctx context.Context, request sdk.Request, prepared accounttools.PreparedWrite) error {
@@ -293,7 +293,7 @@ func (a *Adapter) validateCurrentRemoteTool(ctx context.Context, request sdk.Req
 		return &sdk.Error{Class: "bad_request", Code: "mcp.call_input_invalid"}
 	}
 	subject, err := a.Subject(ctx, request.Authority, integration.ActionIntegrationConnectionAccountsRead)
-	if err != nil || subject.WorkspaceID != request.Authority.WorkspaceID || subject.UserID != request.Authority.UserID || !subject.Access.Personal && !subject.Access.Workspace {
+	if err != nil || subject.TenantID != request.Authority.TenantID || subject.UserID != request.Authority.UserID || !subject.Access.Personal && !subject.Access.Tenant {
 		return &sdk.Error{Class: "forbidden", Code: "mcp.account_read_denied"}
 	}
 	op := integration.ConnectionAccountReadOperation{Operation: mcptool.ListToolsOperationKey, ContractSHA256: mcptool.ListToolsOperationSHA256}

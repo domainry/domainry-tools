@@ -72,7 +72,7 @@ func TestPublicSettingsModulePersistsCASAndAuthorityAcrossReopen(t *testing.T) {
 	}
 	open()
 	defer func() { db.Close() }()
-	a := sdk.Authority{Known: true, RuntimeID: "app", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	a := sdk.Authority{Known: true, RuntimeID: "app", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	initial, err := binding.Settings().ListToolSettings(t.Context(), a)
 	if err != nil || len(initial) != 1 || !initial[0].Enabled || initial[0].Revision != 0 {
 		t.Fatal("default", initial, err)

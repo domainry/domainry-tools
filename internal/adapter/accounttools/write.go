@@ -80,21 +80,21 @@ func (a *WriteAdapter) failure(code string) error {
 	return &sdk.Error{Class: "forbidden", Code: a.Family.Name + "." + code}
 }
 func (a *WriteAdapter) subject(ctx context.Context, authority sdk.Authority, action string) (integration.ConnectionAccountSubject, error) {
-	if !authority.Known || authority.RuntimeID == "" || authority.WorkspaceID == "" || authority.UserID == "" {
+	if !authority.Known || authority.RuntimeID == "" || authority.TenantID == "" || authority.UserID == "" {
 		return integration.ConnectionAccountSubject{}, a.failure("account_access_denied")
 	}
 	s, err := a.Subject(ctx, authority, action)
 	if err != nil {
 		return s, err
 	}
-	if s.WorkspaceID != authority.WorkspaceID || s.UserID != authority.UserID || !s.Access.Personal && !s.Access.Workspace {
+	if s.TenantID != authority.TenantID || s.UserID != authority.UserID || !s.Access.Personal && !s.Access.Tenant {
 		return integration.ConnectionAccountSubject{}, a.failure("account_access_denied")
 	}
 	return s, nil
 }
 
 func writeSourceMatches(source integration.ConnectionAccountWriteSource, s integration.ConnectionAccountSubject, key string, op integration.ConnectionAccountWriteOperation) bool {
-	return source.WorkspaceID == s.WorkspaceID && source.ConnectionKey == key && source.ConnectorKey != "" && source.ProviderKey != "" && source.AccountUpdatedAt != "" && source.Operation == op.Operation && source.ContractSHA256 == op.ContractSHA256
+	return source.TenantID == s.TenantID && source.ConnectionKey == key && source.ConnectorKey != "" && source.ProviderKey != "" && source.AccountUpdatedAt != "" && source.Operation == op.Operation && source.ContractSHA256 == op.ContractSHA256
 }
 
 func (a *WriteAdapter) access(ctx context.Context, r sdk.Request, in PreparedWrite) (integration.ConnectionAccountSubject, integration.ConnectionAccountWriteSource, error) {

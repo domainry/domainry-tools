@@ -48,7 +48,7 @@ func calendarRequest(t *testing.T, key string, args any) sdk.Request {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Call: sdk.Call{ID: "call", Name: key, Arguments: string(b)}}
+	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Call: sdk.Call{ID: "call", Name: key, Arguments: string(b)}}
 	for _, d := range module.CalendarDefinitions() {
 		if d.Key == key {
 			r.Definition = d
@@ -119,7 +119,7 @@ func TestCalendarPublicToolsReadContracts(t *testing.T) {
 			if len(f.requests) != 1 || f.requests[0].Validate() != nil || f.requests[0].ContractSHA256 != calendar.OperationSHA256(key) || f.requests[0].Operation != key {
 				t.Fatalf("owner request %+v", f.requests)
 			}
-			for _, forbidden := range []string{"account_key", "workspace_id", "user_id", "access", "scope", "secret"} {
+			for _, forbidden := range []string{"account_key", "tenant_id", "user_id", "access", "scope", "secret"} {
 				if strings.Contains(string(f.requests[0].Payload), forbidden) {
 					t.Fatalf("model authority forwarded: %s", f.requests[0].Payload)
 				}
@@ -183,7 +183,7 @@ func TestCalendarDiscoveryScopesPagingAndRetainedAuthorization(t *testing.T) {
 	personal := f.accounts[0]
 	shared := personal
 	shared.Key = "z-shared"
-	shared.Scope = integration.ConnectionAccountScopeWorkspace
+	shared.Scope = integration.ConnectionAccountScopeTenant
 	shared.OwnerUserID = ""
 	other := personal
 	other.Key = "b-other"
@@ -257,7 +257,7 @@ func TestCalendarRejectsInvalidModelInputBeforeOwnerRead(t *testing.T) {
 }
 
 func TestCalendarCurrentAuthorizationAndSourceChanges(t *testing.T) {
-	for _, mode := range []string{"tool_before", "subject_mismatch", "other_user", "other_workspace", "tool_after", "account_after", "read_scope_after", "revision_after", "source_hash", "source_account", "source_revision"} {
+	for _, mode := range []string{"tool_before", "subject_mismatch", "other_user", "other_tenant", "tool_after", "account_after", "read_scope_after", "revision_after", "source_hash", "source_account", "source_revision"} {
 		t.Run(mode, func(t *testing.T) {
 			f := newCalendarFixture()
 			s := f.selection(t)
@@ -269,8 +269,8 @@ func TestCalendarCurrentAuthorizationAndSourceChanges(t *testing.T) {
 				f.mismatchSubject = true
 			case "other_user":
 				r.Authority.UserID = "bob"
-			case "other_workspace":
-				r.Authority.WorkspaceID = "other"
+			case "other_tenant":
+				r.Authority.TenantID = "other"
 			case "tool_after":
 				f.afterRead = func() { f.toolAllowed = false }
 			case "account_after":
@@ -290,7 +290,7 @@ func TestCalendarCurrentAuthorizationAndSourceChanges(t *testing.T) {
 			if err == nil || len(out.Content) > 0 {
 				t.Fatalf("changed authority/source returned data: %+v %v", out, err)
 			}
-			if strings.HasSuffix(mode, "before") || mode == "subject_mismatch" || mode == "other_user" || mode == "other_workspace" {
+			if strings.HasSuffix(mode, "before") || mode == "subject_mismatch" || mode == "other_user" || mode == "other_tenant" {
 				if len(f.requests) != 0 {
 					t.Fatal("denied request performed read")
 				}
@@ -327,7 +327,7 @@ func TestCalendarExecutionIdentityAndSensitiveReplay(t *testing.T) {
 	if f.requests[1].RequestID == f.requests[2].RequestID {
 		t.Fatal("separate reads collided")
 	}
-	f.accounts[0].Scope = integration.ConnectionAccountScopeWorkspace
+	f.accounts[0].Scope = integration.ConnectionAccountScopeTenant
 	f.accounts[0].OwnerUserID = ""
 	r.Authority.UserID = "bob"
 	invokeCalendar(t, s, r)

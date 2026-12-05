@@ -2,7 +2,7 @@ module github.com/domainry/domainry-tools
 
 go 1.26.0
 
-require github.com/domainry/domainry-tools-sdk v0.1.30
+require github.com/domainry/domainry-tools-sdk v0.1.32
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
@@ -29,20 +29,20 @@ require (
 )
 
 require (
-	github.com/domainry/domainry-agent-sdk v0.1.75
-	github.com/domainry/domainry-connector-sdk v0.1.26
-	github.com/domainry/domainry-foundation v0.2.33
-	github.com/domainry/domainry-identity-sdk v0.1.46
-	github.com/domainry/domainry-integration-sdk v0.1.31
-	github.com/domainry/domainry-knowledge-sdk v0.1.47
-	github.com/domainry/domainry-orm v0.1.34
-	github.com/domainry/domainry-report-sdk v0.1.31
-	github.com/domainry/domainry-scheduler-sdk v0.1.29
+	github.com/domainry/domainry-agent-sdk v0.1.87
+	github.com/domainry/domainry-connector-sdk v0.1.27
+	github.com/domainry/domainry-foundation v0.2.39
+	github.com/domainry/domainry-identity-sdk v0.1.50
+	github.com/domainry/domainry-integration-sdk v0.1.32
+	github.com/domainry/domainry-knowledge-sdk v0.1.49
+	github.com/domainry/domainry-orm v0.1.36
+	github.com/domainry/domainry-report-sdk v0.1.33
+	github.com/domainry/domainry-scheduler-sdk v0.1.31
 	modernc.org/sqlite v1.57.0
 )
 
 require (
-	github.com/domainry/domainry-notification-sdk v0.1.27 // indirect
+	github.com/domainry/domainry-notification-sdk v0.1.29 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect

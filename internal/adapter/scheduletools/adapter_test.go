@@ -118,7 +118,7 @@ func scheduleFixture(t *testing.T) (*planServiceStub, *tools.Selection, sdk.Auth
 	if err != nil {
 		t.Fatal(err)
 	}
-	return plans, selection, sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	return plans, selection, sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 }
 
 func invokeSchedule(t *testing.T, host *tools.Selection, authority sdk.Authority, key, arguments string, revision int) sdk.Result {
@@ -142,7 +142,7 @@ func invokeSchedule(t *testing.T, host *tools.Selection, authority sdk.Authority
 func TestScheduleToolsMapNaturalLanguagePlansAndManageLifecycle(t *testing.T) {
 	plans, host, authority := scheduleFixture(t)
 	created := invokeSchedule(t, host, authority, sdk.ScheduleCreateToolKey, `{"kind":"background_task","name":"每周一整理待办","trigger":{"type":"recurring","schedule":{"type":"weekly_at","time_of_day":"09:00","day_of_week":"monday"}},"details":{"goal":"整理本周待办","allowed_tools":["todo_list"]}}`, 1)
-	if plans.last.Owner != (schedulersdk.ScheduledPlanOwner{WorkspaceID: "workspace", UserID: "user", ProductKey: "work"}) || plans.last.Timezone != "Asia/Shanghai" || plans.last.Target.Owner != agentOwner || plans.last.Target.Operation != agentOperation || len(plans.last.AllowedActions) != 1 || plans.last.AllowedActions[0] != "agent.conversation_tools.todo_list" || plans.last.ConversationRef.ConversationID != "conversation" {
+	if plans.last.Owner != (schedulersdk.ScheduledPlanOwner{TenantID: "tenant", UserID: "user", ProductKey: "work"}) || plans.last.Timezone != "Asia/Shanghai" || plans.last.Target.Owner != agentOwner || plans.last.Target.Operation != agentOperation || len(plans.last.AllowedActions) != 1 || plans.last.AllowedActions[0] != "agent.conversation_tools.todo_list" || plans.last.ConversationRef.ConversationID != "conversation" {
 		t.Fatalf("background command=%+v", plans.last)
 	}
 	var createOut output
@@ -231,7 +231,7 @@ func TestScheduleToolsBuildReminderAndRejectRoutingOrUnavailableTaskTools(t *tes
 	if list.Items == nil || len(*list.Items) != 0 {
 		t.Fatalf("cross-user list=%s", result.Content)
 	}
-	if _, err := plans.GetScheduledPlan(t.Context(), schedulersdk.ScheduledPlanLookup{Owner: schedulersdk.ScheduledPlanOwner{WorkspaceID: "workspace", UserID: "other", ProductKey: "work"}, PlanID: out.Plan.PlanID}); !errors.Is(err, schedulersdk.ErrScheduledPlanNotFound) {
+	if _, err := plans.GetScheduledPlan(t.Context(), schedulersdk.ScheduledPlanLookup{Owner: schedulersdk.ScheduledPlanOwner{TenantID: "tenant", UserID: "other", ProductKey: "work"}, PlanID: out.Plan.PlanID}); !errors.Is(err, schedulersdk.ErrScheduledPlanNotFound) {
 		t.Fatalf("cross-user get err=%v", err)
 	}
 }

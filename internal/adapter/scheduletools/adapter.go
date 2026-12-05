@@ -617,7 +617,7 @@ func (a *Adapter) AuthorizeResult(ctx context.Context, request sdk.Request, resu
 }
 
 func (a *Adapter) owner(authority sdk.Authority) schedulersdk.ScheduledPlanOwner {
-	return schedulersdk.ScheduledPlanOwner{WorkspaceID: authority.WorkspaceID, UserID: authority.UserID, ProductKey: strings.TrimSpace(a.ProductKey)}
+	return schedulersdk.ScheduledPlanOwner{TenantID: authority.TenantID, UserID: authority.UserID, ProductKey: strings.TrimSpace(a.ProductKey)}
 }
 
 func normalizedTarget(target schedulersdk.TargetRef, owner, operation string) bool {
@@ -661,7 +661,7 @@ func (d detailsView) asInput() detailsInput {
 }
 
 func validAuthority(authority sdk.Authority) bool {
-	return authority.Known && validKey(authority.RuntimeID) && validKey(authority.WorkspaceID) && validKey(authority.UserID)
+	return authority.Known && validKey(authority.RuntimeID) && validKey(authority.TenantID) && validKey(authority.UserID)
 }
 
 func validKey(value string) bool {

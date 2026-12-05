@@ -43,16 +43,16 @@ func NewAdapter(settings sdk.Settings, runtime string) (modulehttp.Adapter, erro
 				return
 			}
 			p := current.Principal
-			if p.MustChangePassword || p.AccessBundle == nil || p.WorkspaceID == "" || p.UserID == "" {
+			if p.MustChangePassword || p.AccessBundle == nil || p.TenantID == "" || p.UserID == "" {
 				failure(w, r, 403, "tools.settings.access_denied")
 				return
 			}
-			decision, err := evaluator.Evaluate(*p.AccessBundle, identity.AccessRequest{ObjectKey: "tools.preferences", Action: route.Action.OperationKey}, identity.ResourceFacts{"owner_user_id": p.UserID, "workspace_id": p.WorkspaceID}, time.Now().UTC())
+			decision, err := evaluator.Evaluate(*p.AccessBundle, identity.AccessRequest{ObjectKey: "tools.preferences", Action: route.Action.OperationKey}, identity.ResourceFacts{"owner_user_id": p.UserID, "tenant_id": p.TenantID}, time.Now().UTC())
 			if err != nil || !decision.Allowed {
 				failure(w, r, 403, "tools.settings.access_denied")
 				return
 			}
-			authority := sdk.Authority{Known: true, RuntimeID: runtime, WorkspaceID: p.WorkspaceID, UserID: p.UserID, RoleKey: p.RoleKey}
+			authority := sdk.Authority{Known: true, RuntimeID: runtime, TenantID: p.TenantID, UserID: p.UserID, RoleKey: p.RoleKey}
 			if r.Method == "GET" {
 				items, err := settings.ListToolSettings(r.Context(), authority)
 				respond(w, r, map[string]any{"items": items}, err)

@@ -53,7 +53,7 @@ func mailRequest(t *testing.T, key string, args any) sdk.Request {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Call: sdk.Call{ID: "call", Name: key, Arguments: string(b)}}
+	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Call: sdk.Call{ID: "call", Name: key, Arguments: string(b)}}
 	for _, d := range module.MailDefinitions() {
 		if d.Key == key {
 			r.Definition = d
@@ -120,7 +120,7 @@ func TestMailPublicFacadeMapsExactReadContractsAndPreservesReferences(t *testing
 			if err := s.AuthorizeConversationToolResult(t.Context(), r, out); err != nil {
 				t.Fatal(err)
 			}
-			for _, hidden := range []string{"user_id", "workspace_id", "scope", "secret", "access_token"} {
+			for _, hidden := range []string{"user_id", "tenant_id", "scope", "secret", "access_token"} {
 				if strings.Contains(string(f.requests[0].Payload), hidden) {
 					t.Fatal("model authority reached owner payload", hidden)
 				}
@@ -186,7 +186,7 @@ func TestMailRejectsModelIdentityInvalidBoundsAndForeignArguments(t *testing.T) 
 }
 
 func TestMailCurrentAuthorizationBeforeAfterAndHistoricalReuse(t *testing.T) {
-	for _, mode := range []string{"tool_before", "subject", "other_user", "other_workspace", "tool_after", "account_after", "scope_after", "revision_after", "source_hash", "source_account"} {
+	for _, mode := range []string{"tool_before", "subject", "other_user", "other_tenant", "tool_after", "account_after", "scope_after", "revision_after", "source_hash", "source_account"} {
 		t.Run(mode, func(t *testing.T) {
 			f := newMailFixture()
 			s := f.selection(t)
@@ -198,8 +198,8 @@ func TestMailCurrentAuthorizationBeforeAfterAndHistoricalReuse(t *testing.T) {
 				f.mismatchSubject = true
 			case "other_user":
 				r.Authority.UserID = "bob"
-			case "other_workspace":
-				r.Authority.WorkspaceID = "other"
+			case "other_tenant":
+				r.Authority.TenantID = "other"
 			case "tool_after":
 				f.afterRead = func() { f.toolAllowed = false }
 			case "account_after":

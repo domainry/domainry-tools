@@ -31,13 +31,13 @@ type accountWriteFixture struct {
 }
 
 func newAccountWriteFixture() *accountWriteFixture {
-	return &accountWriteFixture{accountReadFixture: newAccountReadFixture(), writeAccess: integration.ConnectionAccountAccess{Personal: true, Workspace: true}, approved: true, status: integration.AccountWriteSucceeded}
+	return &accountWriteFixture{accountReadFixture: newAccountReadFixture(), writeAccess: integration.ConnectionAccountAccess{Personal: true, Tenant: true}, approved: true, status: integration.AccountWriteSucceeded}
 }
 func (f *accountWriteFixture) subject(ctx context.Context, a sdk.Authority, action string) (integration.ConnectionAccountSubject, error) {
 	if action != integration.ActionIntegrationConnectionAccountsWrite {
 		return f.accountReadFixture.subject(ctx, a, action)
 	}
-	s := integration.ConnectionAccountSubject{WorkspaceID: a.WorkspaceID, UserID: a.UserID, Access: f.writeAccess}
+	s := integration.ConnectionAccountSubject{TenantID: a.TenantID, UserID: a.UserID, Access: f.writeAccess}
 	if f.mismatchSubject {
 		s.UserID = "other"
 	}
@@ -56,7 +56,7 @@ func (f *accountWriteFixture) AuthorizeConnectionAccountWrite(ctx context.Contex
 	}
 	read, err := f.AuthorizeConnectionAccountRead(ctx, s, key, integration.ConnectionAccountReadOperation{Operation: op.Operation, ContractSHA256: op.ContractSHA256})
 	r := read.Source
-	return integration.ConnectionAccountWriteAccess{Source: integration.ConnectionAccountWriteSource{WorkspaceID: r.WorkspaceID, ConnectionKey: r.ConnectionKey, ConnectorKey: r.ConnectorKey, ProviderKey: r.ProviderKey, AccountUpdatedAt: r.AccountUpdatedAt, Operation: r.Operation, ContractSHA256: r.ContractSHA256}}, err
+	return integration.ConnectionAccountWriteAccess{Source: integration.ConnectionAccountWriteSource{TenantID: r.TenantID, ConnectionKey: r.ConnectionKey, ConnectorKey: r.ConnectorKey, ProviderKey: r.ProviderKey, AccountUpdatedAt: r.AccountUpdatedAt, Operation: r.Operation, ContractSHA256: r.ContractSHA256}}, err
 }
 func (f *accountWriteFixture) result(ctx context.Context, s integration.ConnectionAccountSubject, key string, r integration.ConnectionAccountWriteRequest) (integration.ConnectionAccountWriteResult, error) {
 	if err := r.Validate(); err != nil {
@@ -108,7 +108,7 @@ func (f *accountWriteFixture) ReadConnectionAccountWriteReceipt(ctx context.Cont
 	if f.strictReceipts {
 		found := false
 		for i, original := range f.writes {
-			found = found || reflect.DeepEqual(original, r) && f.writeSubjects[i].UserID == s.UserID && f.writeSubjects[i].WorkspaceID == s.WorkspaceID
+			found = found || reflect.DeepEqual(original, r) && f.writeSubjects[i].UserID == s.UserID && f.writeSubjects[i].TenantID == s.TenantID
 		}
 		if !found {
 			return integration.ConnectionAccountWriteResult{Source: r.ExpectedSource, Status: integration.AccountWriteNotFound}, nil
@@ -149,7 +149,7 @@ func (f *accountWriteFixture) selection(t *testing.T) *module.Selection {
 }
 func writeRequest(t *testing.T, key, payload string) sdk.Request {
 	t.Helper()
-	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Step: 1, Call: sdk.Call{ID: "call", Name: key, Arguments: `{"account_key":"account","account_updated_at":"revision-1","request":` + payload + `}`}, IdempotencyKey: "host-stable-id", ConfirmationID: "approval", Confirmation: &sdk.Confirmation{ID: "approval"}}
+	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Step: 1, Call: sdk.Call{ID: "call", Name: key, Arguments: `{"account_key":"account","account_updated_at":"revision-1","request":` + payload + `}`}, IdempotencyKey: "host-stable-id", ConfirmationID: "approval", Confirmation: &sdk.Confirmation{ID: "approval"}}
 	for _, d := range writeDefinitions() {
 		if d.Key == key {
 			r.Definition = d

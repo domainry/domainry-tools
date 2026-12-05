@@ -19,7 +19,7 @@ import (
 type SubjectResolver = accounttools.SubjectResolver
 type Accounts = accounttools.Accounts
 
-// ConnectionKey is a host-selected workspace service connection. It is never
+// ConnectionKey is a host-selected tenant service connection. It is never
 // accepted from model input, and other available connections cannot replace it.
 type Adapter struct {
 	Accounts      Accounts
@@ -39,7 +39,7 @@ func (a *Adapter) common() *accounttools.Adapter {
 	if a.Accounts != nil {
 		accounts = selectedAccounts{Accounts: a.Accounts, key: key}
 	}
-	return &accounttools.Adapter{Ports: accounttools.Ports{Accounts: accounts, Reads: a.Reads, Subject: a.workspaceSubject, Authorize: a.Authorize}, Family: accounttools.Family{
+	return &accounttools.Adapter{Ports: accounttools.Ports{Accounts: accounts, Reads: a.Reads, Subject: a.tenantSubject, Authorize: a.Authorize}, Family: accounttools.Family{
 		Name: "web", Definitions: Definitions(), Operations: []string{web.SearchOperationKey, web.FetchOperationKey}, OperationSHA256: web.OperationSHA256,
 		Prepare: func(operation string, raw []byte) (accounttools.Prepared, error) { return prepare(key, operation, raw) },
 	}}
@@ -63,7 +63,7 @@ func (a *Adapter) ConversationToolAvailable(ctx context.Context, authority sdk.A
 	return a.common().ConversationToolAvailable(ctx, authority, key)
 }
 
-func (a *Adapter) workspaceSubject(ctx context.Context, authority sdk.Authority, action string) (integration.ConnectionAccountSubject, error) {
+func (a *Adapter) tenantSubject(ctx context.Context, authority sdk.Authority, action string) (integration.ConnectionAccountSubject, error) {
 	if a.Subject == nil {
 		return integration.ConnectionAccountSubject{}, fmt.Errorf("web subject resolver is unavailable")
 	}
@@ -71,7 +71,7 @@ func (a *Adapter) workspaceSubject(ctx context.Context, authority sdk.Authority,
 	if err != nil {
 		return s, err
 	}
-	if !s.Access.Workspace {
+	if !s.Access.Tenant {
 		return integration.ConnectionAccountSubject{}, &sdk.Error{Class: "forbidden", Code: "web.account_access_denied"}
 	}
 	s.Access.Personal = false
@@ -90,7 +90,7 @@ func (s selectedAccounts) ListConnectionAccounts(ctx context.Context, subject in
 	}
 	out := []integration.ConnectionAccount{}
 	for _, a := range accounts {
-		if a.Key == s.key && a.Scope == integration.ConnectionAccountScopeWorkspace {
+		if a.Key == s.key && a.Scope == integration.ConnectionAccountScopeTenant {
 			out = append(out, a)
 		}
 	}

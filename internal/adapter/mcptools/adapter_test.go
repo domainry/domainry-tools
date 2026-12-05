@@ -19,7 +19,7 @@ type fixtureAccounts struct {
 
 func (f *fixtureAccounts) account() integration.ConnectionAccount {
 	return integration.ConnectionAccount{
-		Key: "mcp-one", WorkspaceID: "workspace-a", ConnectorKey: mcptool.ConnectorKey, ProviderKey: mcptool.ProviderKey,
+		Key: "mcp-one", TenantID: "tenant-a", ConnectorKey: mcptool.ConnectorKey, ProviderKey: mcptool.ProviderKey,
 		Name: "Local MCP", Scope: integration.ConnectionAccountScopePersonal, OwnerUserID: "user-a", Status: "active",
 		Readiness: &integration.ConnectionAccountReadiness{Available: true}, UpdatedAt: f.updated,
 	}
@@ -48,10 +48,10 @@ type fixtureIO struct {
 }
 
 func (f *fixtureIO) readSource(subject integration.ConnectionAccountSubject, key string) integration.ConnectionAccountReadSource {
-	return integration.ConnectionAccountReadSource{WorkspaceID: subject.WorkspaceID, ConnectionKey: key, ConnectorKey: mcptool.ConnectorKey, ProviderKey: mcptool.ProviderKey, AccountUpdatedAt: f.accounts.updated, Operation: mcptool.ListToolsOperationKey, ContractSHA256: mcptool.ListToolsOperationSHA256}
+	return integration.ConnectionAccountReadSource{TenantID: subject.TenantID, ConnectionKey: key, ConnectorKey: mcptool.ConnectorKey, ProviderKey: mcptool.ProviderKey, AccountUpdatedAt: f.accounts.updated, Operation: mcptool.ListToolsOperationKey, ContractSHA256: mcptool.ListToolsOperationSHA256}
 }
 func (f *fixtureIO) writeSource(subject integration.ConnectionAccountSubject, key string) integration.ConnectionAccountWriteSource {
-	return integration.ConnectionAccountWriteSource{WorkspaceID: subject.WorkspaceID, ConnectionKey: key, ConnectorKey: mcptool.ConnectorKey, ProviderKey: mcptool.ProviderKey, AccountUpdatedAt: f.accounts.updated, Operation: mcptool.CallToolOperationKey, ContractSHA256: mcptool.CallToolOperationSHA256}
+	return integration.ConnectionAccountWriteSource{TenantID: subject.TenantID, ConnectionKey: key, ConnectorKey: mcptool.ConnectorKey, ProviderKey: mcptool.ProviderKey, AccountUpdatedAt: f.accounts.updated, Operation: mcptool.CallToolOperationKey, ContractSHA256: mcptool.CallToolOperationSHA256}
 }
 func (f *fixtureIO) AuthorizeConnectionAccountRead(_ context.Context, subject integration.ConnectionAccountSubject, key string, op integration.ConnectionAccountReadOperation) (integration.ConnectionAccountReadAccess, error) {
 	if key != "mcp-one" || op.Operation != mcptool.ListToolsOperationKey || op.ContractSHA256 != mcptool.ListToolsOperationSHA256 {
@@ -106,7 +106,7 @@ func testSelection(t *testing.T, accounts *fixtureAccounts, io *fixtureIO) *tool
 	adapter := &Adapter{
 		Accounts: accounts, Reads: io, Writes: io,
 		Subject: func(_ context.Context, authority sdk.Authority, _ string) (integration.ConnectionAccountSubject, error) {
-			return integration.ConnectionAccountSubject{WorkspaceID: authority.WorkspaceID, UserID: authority.UserID, Access: integration.ConnectionAccountAccess{Personal: true}}, nil
+			return integration.ConnectionAccountSubject{TenantID: authority.TenantID, UserID: authority.UserID, Access: integration.ConnectionAccountAccess{Personal: true}}, nil
 		},
 		Authorize: func(context.Context, sdk.Request) (sdk.Authorization, error) {
 			return sdk.Authorization{Granted: true, Revision: "policy-1"}, nil
@@ -145,7 +145,7 @@ func definition(t *testing.T, key string) sdk.Definition {
 func request(t *testing.T, key, arguments string, confirmed bool) sdk.Request {
 	t.Helper()
 	r := sdk.Request{
-		Authority:      sdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"},
+		Authority:      sdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"},
 		ConversationID: "conversation-a", RunID: "run-a", Step: 1, Call: sdk.Call{ID: "call-" + key, Name: key, Arguments: arguments},
 		Definition: definition(t, key), IdempotencyKey: "idempotency-" + key,
 	}

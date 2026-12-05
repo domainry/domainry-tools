@@ -16,7 +16,7 @@ type fixtureRepository struct {
 }
 
 func preferenceKey(a sdk.Authority, key string) [4]string {
-	return [4]string{a.RuntimeID, a.WorkspaceID, a.UserID, key}
+	return [4]string{a.RuntimeID, a.TenantID, a.UserID, key}
 }
 func (r *fixtureRepository) Preference(ctx context.Context, a sdk.Authority, key string) (sdk.Preference, error) {
 	if err := ctx.Err(); err != nil {
@@ -77,7 +77,7 @@ func TestPreferencesPreserveOwnerVersionAndCurrentCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "user"}
+	a := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "user"}
 	settings, err := service.ListToolSettings(t.Context(), a)
 	if err != nil || len(settings) != 2 || settings[0].State != "connection_unavailable" || !settings[1].Available {
 		t.Fatal("defaults or connection policy ignored", settings, err)
@@ -93,13 +93,13 @@ func TestPreferencesPreserveOwnerVersionAndCurrentCatalog(t *testing.T) {
 	if ready, err := service.ConversationToolAvailable(t.Context(), a, "local"); err != nil || ready || beforeCalls != connectionCalls || beforeCatalog != catalog.calls {
 		t.Fatal("disabled availability invoked upstream or recursed into catalog")
 	}
-	for _, field := range []string{"user", "workspace", "runtime"} {
+	for _, field := range []string{"user", "tenant", "runtime"} {
 		other := a
 		switch field {
 		case "user":
 			other.UserID = "bob"
-		case "workspace":
-			other.WorkspaceID = "elsewhere"
+		case "tenant":
+			other.TenantID = "elsewhere"
 		case "runtime":
 			other.RuntimeID = "other-app"
 		}
@@ -141,7 +141,7 @@ func TestPreferencesFailClosedAndPropagateCancellation(t *testing.T) {
 	}
 	marker := errors.New("connection authority unavailable")
 	service, _ := New(repo, catalog, connectionPolicy(func(context.Context, sdk.Authority, string) (bool, error) { return false, marker }))
-	a := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	a := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	if ready, err := service.ConversationToolAvailable(t.Context(), a, "calendar"); ready || !errors.Is(err, marker) {
 		t.Fatal("connection failure became available", err)
 	}

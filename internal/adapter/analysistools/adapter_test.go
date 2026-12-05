@@ -73,7 +73,7 @@ func fixture(t *testing.T) (*Adapter, *tools.Selection, *sourceFixture, sdk.Requ
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "r", WorkspaceID: "w", UserID: "alice"}, Definition: Definitions()[0], Call: sdk.Call{Name: Key, ID: "call-1", Arguments: `{"operation":"run","spec":{"dataset_key":"sales","filters":[{"field":"amount","operator":"ge","values":[9007199254740993]}],"measures":[{"key":"total","field":"amount","function":"sum"}]}}`}}
+	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "r", TenantID: "w", UserID: "alice"}, Definition: Definitions()[0], Call: sdk.Call{Name: Key, ID: "call-1", Arguments: `{"operation":"run","spec":{"dataset_key":"sales","filters":[{"field":"amount","operator":"ge","values":[9007199254740993]}],"measures":[{"key":"total","field":"amount","function":"sum"}]}}`}}
 	return a, h, s, r, &grant
 }
 

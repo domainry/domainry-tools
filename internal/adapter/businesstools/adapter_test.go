@@ -85,7 +85,7 @@ func TestBusinessReadAdapterBindsEvidenceAndRevalidates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 	definition := queryDefinition(t)
 	request := sdk.Request{Authority: authority, Definition: definition, Call: sdk.Call{ID: "call", Name: definition.Key, Arguments: `{"object_key":"account","fields":["name"]}`}}
 	result, err := host.InvokeConversationTool(t.Context(), request)
@@ -134,7 +134,7 @@ func TestBusinessReadAdapterRejectsSourceAndResponseChanges(t *testing.T) {
 	definition := queryDefinition(t)
 	host, _ := registry.Select([]string{definition.Key})
 	request := sdk.Request{
-		Authority:  sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"},
+		Authority:  sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"},
 		Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: `{"object_key":"account","fields":["name"]}`},
 	}
 	if _, err := host.InvokeConversationTool(t.Context(), request); err == nil {
@@ -165,7 +165,7 @@ func TestBusinessReadAdapterRejectsOpenFilterValuesBeforeSource(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 	for _, arguments := range []string{
 		`{"object_key":"account","filters":[{"field":"name","operator":"eq","value":null}]}`,
 		`{"object_key":"account","filters":[{"field":"name","operator":"eq","value":{"untyped":true}}]}`,
@@ -203,7 +203,7 @@ func TestBusinessCatalogUsesRuntimeEvidence(t *testing.T) {
 	definition, _ := definition("business_catalog")
 	host, _ := registry.Select([]string{definition.Key})
 	request := sdk.Request{
-		Authority:  sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"},
+		Authority:  sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"},
 		Definition: definition, Call: sdk.Call{Name: definition.Key, Arguments: `{}`},
 	}
 	result, err := host.InvokeConversationTool(t.Context(), request)

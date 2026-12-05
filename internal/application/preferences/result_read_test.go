@@ -21,7 +21,7 @@ func (p *resultReadConnections) ToolResultReadConnectionAvailable(_ context.Cont
 }
 
 func TestResultReadAvailabilityPreservesPreferenceWithoutExecutionCatalog(t *testing.T) {
-	a := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	a := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 	repo := &fixtureRepository{values: map[[4]string]sdk.Preference{}}
 	catalog := &fixtureCatalog{}
 	connections := &resultReadConnections{enabled: true}

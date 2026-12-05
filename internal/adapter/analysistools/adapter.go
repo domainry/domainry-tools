@@ -55,7 +55,7 @@ func (a *Adapter) authorize(ctx context.Context, r sdk.Request) (sdk.Authorizati
 		return auth, err
 	}
 	if r.Call.Name != "" {
-		auth.Granted = r.Authority.Known && r.Authority.RuntimeID != "" && r.Authority.WorkspaceID != "" && r.Authority.UserID != "" && a.source() != nil
+		auth.Granted = r.Authority.Known && r.Authority.RuntimeID != "" && r.Authority.TenantID != "" && r.Authority.UserID != "" && a.source() != nil
 		return auth, nil
 	}
 	ready, err := a.ConversationToolAvailable(ctx, r.Authority, r.Definition.Key)
@@ -64,7 +64,7 @@ func (a *Adapter) authorize(ctx context.Context, r sdk.Request) (sdk.Authorizati
 }
 
 func (a *Adapter) ConversationToolAvailable(ctx context.Context, authority sdk.Authority, key string) (bool, error) {
-	if key != Key || !authority.Known || authority.RuntimeID == "" || authority.WorkspaceID == "" || authority.UserID == "" {
+	if key != Key || !authority.Known || authority.RuntimeID == "" || authority.TenantID == "" || authority.UserID == "" {
 		return false, nil
 	}
 	source := a.source()
@@ -263,5 +263,5 @@ type SharedResultReadSource interface {
 func (a *Adapter) ConversationToolResultReadAvailable(_ context.Context, authority sdk.Authority, key string) (bool, error) {
 	// Exact source/data authorization occurs against the saved result below.
 	// Discovery of executable datasets is not a prerequisite for this read.
-	return key == Key && authority.Known && authority.RuntimeID != "" && authority.WorkspaceID != "" && authority.UserID != "" && a.source() != nil, nil
+	return key == Key && authority.Known && authority.RuntimeID != "" && authority.TenantID != "" && authority.UserID != "" && a.source() != nil, nil
 }

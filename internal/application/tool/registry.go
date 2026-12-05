@@ -254,7 +254,7 @@ func (s *Selection) AuthorizeConversationToolResultRead(ctx context.Context, in 
 	if entry.AuthorizeResultRead == nil {
 		return &sdk.Error{Class: "unavailable", Code: sdk.ResultReadUnsupportedCode}
 	}
-	if !in.Authority.Known || in.Authority.RuntimeID == "" || in.Authority.WorkspaceID == "" || in.Authority.UserID == "" || in.Call.Name != entry.Definition.Key || result.Status != "completed" || len(result.Content) > entry.Definition.MaxOutputBytes || in.OutcomeInspectionToken != "" {
+	if !in.Authority.Known || in.Authority.RuntimeID == "" || in.Authority.TenantID == "" || in.Authority.UserID == "" || in.Call.Name != entry.Definition.Key || result.Status != "completed" || len(result.Content) > entry.Definition.MaxOutputBytes || in.OutcomeInspectionToken != "" {
 		return denied()
 	}
 	input, err := schema.CompileSchema(entry.Definition.InputSchema)

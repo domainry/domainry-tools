@@ -24,7 +24,7 @@ type recordReadStore struct {
 
 func (s *recordReadStore) Get(_ context.Context, kind, id string, revision int64, a sdk.Authority) (contract.Record, error) {
 	s.gets++
-	if !a.Known || a.RuntimeID != s.owner.RuntimeID || a.WorkspaceID != s.owner.WorkspaceID || a.UserID != s.owner.UserID || kind != s.original.Kind || id != s.original.RecordID || revision != s.original.Revision {
+	if !a.Known || a.RuntimeID != s.owner.RuntimeID || a.TenantID != s.owner.TenantID || a.UserID != s.owner.UserID || kind != s.original.Kind || id != s.original.RecordID || revision != s.original.Revision {
 		return contract.Record{}, fmt.Errorf("record outside immutable owner scope")
 	}
 	if s.afterGet != nil {
@@ -48,7 +48,7 @@ func (s *recordReadStore) Receipt(_ context.Context, kind string, w contract.Wri
 	if s.missingReceipt {
 		return contract.Record{}, false, nil
 	}
-	if kind != s.original.Kind || a.UserID != s.owner.UserID || a.RuntimeID != s.owner.RuntimeID || a.WorkspaceID != s.owner.WorkspaceID || w.Title != s.original.Title || w.ClientID == "" {
+	if kind != s.original.Kind || a.UserID != s.owner.UserID || a.RuntimeID != s.owner.RuntimeID || a.TenantID != s.owner.TenantID || w.Title != s.original.Title || w.ClientID == "" {
 		return contract.Record{}, false, fmt.Errorf("wrong original write receipt")
 	}
 	return s.original, true, nil
@@ -56,7 +56,7 @@ func (s *recordReadStore) Receipt(_ context.Context, kind string, w contract.Wri
 
 func recordReadFixture(t *testing.T) (*Adapter, *recordReadStore, *tools.Selection, *bool, *bool) {
 	t.Helper()
-	store := &recordReadStore{original: contract.Record{ID: 17, RecordID: "krec_0123456789abcdef0123456789abcdef", Kind: "requirements", Title: "Original", Status: "draft", Revision: 1, Data: json.RawMessage(`{"amount":9007199254740993}`), CreatedAt: time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC), UpdatedAt: time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC)}, owner: sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner", RoleKey: "old_writer"}}
+	store := &recordReadStore{original: contract.Record{ID: 17, RecordID: "krec_0123456789abcdef0123456789abcdef", Kind: "requirements", Title: "Original", Status: "draft", Revision: 1, Data: json.RawMessage(`{"amount":9007199254740993}`), CreatedAt: time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC), UpdatedAt: time.Date(2026, 9, 14, 0, 0, 0, 0, time.UTC)}, owner: sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner", RoleKey: "old_writer"}}
 	readable, originalReadable := true, true
 	adapter := &Adapter{Store: store, Spec: Spec{Kind: "requirements", Prefix: "requirements", Name: "Requirements", DataSchema: json.RawMessage(`{"type":"object"}`), Validate: func(_, _ *contract.Record) error {
 		t.Error("result read invoked product mutation validation")
@@ -167,7 +167,7 @@ func TestStructuredRecordResultReadRejectsForeignOwnersDefinitionsAndChangedResu
 	}{
 		{"foreign reader", func(r *sdk.Request, _ *sdk.Result) { r.Authority.UserID = "other"; r.ResultProducer = &store.owner }},
 		{"foreign original provider", func(r *sdk.Request, _ *sdk.Result) { p := store.owner; p.UserID = "other"; r.ResultProducer = &p }},
-		{"foreign workspace", func(r *sdk.Request, _ *sdk.Result) { r.Authority.WorkspaceID = "other" }},
+		{"foreign tenant", func(r *sdk.Request, _ *sdk.Result) { r.Authority.TenantID = "other" }},
 		{"foreign runtime", func(r *sdk.Request, _ *sdk.Result) { r.Authority.RuntimeID = "other" }},
 		{"changed definition", func(r *sdk.Request, _ *sdk.Result) { r.Definition.Version = "2" }},
 		{"changed original request", func(r *sdk.Request, _ *sdk.Result) { r.Call.Arguments = `{"record_id":"other"}` }},

@@ -15,7 +15,7 @@ func webFixture() *accountReadFixture {
 	f := newAccountReadFixture()
 	f.accounts[0].ConnectorKey = "web"
 	f.accounts[0].ProviderKey = "llm_proxy"
-	f.accounts[0].Scope = integration.ConnectionAccountScopeWorkspace
+	f.accounts[0].Scope = integration.ConnectionAccountScopeTenant
 	f.accounts[0].OwnerUserID = ""
 	f.set(web.SearchResult{SearchID: "search-1", Scope: "ranked_results", Items: []web.SearchItem{{URL: "https://example.com/news", Title: "今日公告", Excerpts: []string{"最新资料"}}}})
 	return f
@@ -41,7 +41,7 @@ func webRequest(t *testing.T, key string, args any) sdk.Request {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Call: sdk.Call{ID: "call", Name: key, Arguments: string(b)}}
+	r := sdk.Request{Authority: sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}, ConversationID: "conversation", RunID: "run", Call: sdk.Call{ID: "call", Name: key, Arguments: string(b)}}
 	for _, d := range module.WebDefinitions() {
 		if d.Key == key {
 			r.Definition = d
@@ -92,10 +92,10 @@ func TestWebPublicToolsUseFixedConnectionAndRetainSources(t *testing.T) {
 			if len(f.requests) != 1 || f.requests[0].Operation != key || f.requests[0].ContractSHA256 != web.OperationSHA256(key) || !strings.HasPrefix(f.requests[0].RequestID, "web-tool:") || len(envelope.Sources) != 1 || envelope.Sources[0].ConnectionKey != "account" || envelope.ReadAt != "2026-09-11T10:00:00Z" {
 				t.Fatal("identity/source lost", envelope, f.requests)
 			}
-			if len(f.readSubjects) != 1 || f.readSubjects[0].Access.Personal || !f.readSubjects[0].Access.Workspace {
-				t.Fatal("web is not workspace-only")
+			if len(f.readSubjects) != 1 || f.readSubjects[0].Access.Personal || !f.readSubjects[0].Access.Tenant {
+				t.Fatal("web is not tenant-only")
 			}
-			for _, forbidden := range []string{"account_key", "connection_key", "api_token", "processor", "workspace_id", "user_id", "base_url"} {
+			for _, forbidden := range []string{"account_key", "connection_key", "api_token", "processor", "tenant_id", "user_id", "base_url"} {
 				if strings.Contains(string(f.requests[0].Payload), forbidden) {
 					t.Fatal("host configuration in model payload", forbidden)
 				}
@@ -164,16 +164,16 @@ func TestWebSourceRevocationAndConfiguredReplacement(t *testing.T) {
 	s := webSelection(t, a)
 	r := webRequest(t, web.SearchOperationKey, web.SearchRequest{Query: "news"})
 	out, _ := invokeWeb(t, s, r)
-	for _, mutate := range []func(){func() { f.toolAllowed = false }, func() { f.readAccess.Workspace = false }, func() { f.accounts[0].Status = "revoked" }, func() { f.accounts[0].UpdatedAt = "revision-2" }, func() { f.accounts[0].WorkspaceID = "other" }} {
+	for _, mutate := range []func(){func() { f.toolAllowed = false }, func() { f.readAccess.Tenant = false }, func() { f.accounts[0].Status = "revoked" }, func() { f.accounts[0].UpdatedAt = "revision-2" }, func() { f.accounts[0].TenantID = "other" }} {
 		mutate()
 		if err := s.AuthorizeConversationToolResult(t.Context(), r, out); err == nil {
 			t.Fatal("old source remained readable")
 		}
 		f.toolAllowed = true
-		f.readAccess.Workspace = true
+		f.readAccess.Tenant = true
 		f.accounts[0].Status = "active"
 		f.accounts[0].UpdatedAt = "revision-1"
-		f.accounts[0].WorkspaceID = "workspace"
+		f.accounts[0].TenantID = "tenant"
 	}
 	other := f.accounts[0]
 	other.Key = "replacement"

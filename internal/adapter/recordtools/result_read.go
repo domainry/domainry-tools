@@ -42,7 +42,7 @@ func (a *Adapter) AuthorizeResultRead(ctx context.Context, in sdk.Request, out s
 	if in.ResultProducer != nil {
 		producer = *in.ResultProducer
 	}
-	if !recordAuthorityValid(producer) || producer.RuntimeID != in.Authority.RuntimeID || producer.WorkspaceID != in.Authority.WorkspaceID || producer.UserID != in.Authority.UserID {
+	if !recordAuthorityValid(producer) || producer.RuntimeID != in.Authority.RuntimeID || producer.TenantID != in.Authority.TenantID || producer.UserID != in.Authority.UserID {
 		return recordReadDenied("owner_mismatch")
 	}
 	key, readArgs := a.Spec.Prefix+"_read", ""
@@ -189,7 +189,7 @@ func sameRecord(a, b contract.Record) bool {
 }
 
 func recordAuthorityValid(a sdk.Authority) bool {
-	return a.Known && a.RuntimeID != "" && a.WorkspaceID != "" && a.UserID != ""
+	return a.Known && a.RuntimeID != "" && a.TenantID != "" && a.UserID != ""
 }
 
 func recordReadDenied(code string) error {

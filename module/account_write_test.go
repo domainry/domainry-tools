@@ -44,7 +44,7 @@ func TestAccountWritePublicContractsAndOriginalReceipt(t *testing.T) {
 			if f.writeSubjects[0].UserID != "alice" || !f.writeSubjects[0].Access.Personal {
 				t.Fatal("trusted subject lost")
 			}
-			for _, forbidden := range []string{"secret", "account_key", "request_id", "workspace_id", "confirmation"} {
+			for _, forbidden := range []string{"secret", "account_key", "request_id", "tenant_id", "confirmation"} {
 				if strings.Contains(string(request.Payload), forbidden) {
 					t.Fatalf("authority forwarded into business payload: %s", request.Payload)
 				}
@@ -304,7 +304,7 @@ func TestAccountWriteDiscoveryAndAvailabilityDoNotPerformIO(t *testing.T) {
 		if s.AuthorizeConversationToolResult(t.Context(), r, out) == nil {
 			t.Fatal("account disclosure survived revoked list permission")
 		}
-		f.listAccess = integration.ConnectionAccountAccess{Personal: true, Workspace: true}
+		f.listAccess = integration.ConnectionAccountAccess{Personal: true, Tenant: true}
 	}
 	if len(f.writes) != 0 || len(f.lookups) != 0 || len(f.requests) != 0 || f.verifyCalls != 0 {
 		t.Fatal("catalog/discovery performed I/O or confirmation")

@@ -57,7 +57,7 @@ func (a *WriteAdapter) AuthorizeResultRead(ctx context.Context, r sdk.Request, o
 	producer := r.Authority
 	if r.ResultProducer != nil {
 		producer = *r.ResultProducer
-		if !producer.Known || producer.RuntimeID != r.Authority.RuntimeID || producer.WorkspaceID != r.Authority.WorkspaceID || producer.UserID == "" {
+		if !producer.Known || producer.RuntimeID != r.Authority.RuntimeID || producer.TenantID != r.Authority.TenantID || producer.UserID == "" {
 			return a.failure("write_source_invalid")
 		}
 	}

@@ -101,14 +101,14 @@ func (a *Adapter) toolError(code string) error {
 }
 
 func (a *Adapter) subject(ctx context.Context, authority sdk.Authority, action string) (integration.ConnectionAccountSubject, error) {
-	if !authority.Known || authority.RuntimeID == "" || authority.WorkspaceID == "" || authority.UserID == "" {
+	if !authority.Known || authority.RuntimeID == "" || authority.TenantID == "" || authority.UserID == "" {
 		return integration.ConnectionAccountSubject{}, a.toolError("account_access_denied")
 	}
 	s, err := a.Subject(ctx, authority, action)
 	if err != nil {
 		return integration.ConnectionAccountSubject{}, err
 	}
-	if s.WorkspaceID != authority.WorkspaceID || s.UserID != authority.UserID || !s.Access.Personal && !s.Access.Workspace {
+	if s.TenantID != authority.TenantID || s.UserID != authority.UserID || !s.Access.Personal && !s.Access.Tenant {
 		return integration.ConnectionAccountSubject{}, a.toolError("account_access_denied")
 	}
 	return s, nil
@@ -178,7 +178,7 @@ func (a *Adapter) Invoke(ctx context.Context, r sdk.Request) (sdk.Result, error)
 	if err != nil {
 		return sdk.Result{}, err
 	}
-	identity, _ := json.Marshal([]string{r.Authority.RuntimeID, r.Authority.WorkspaceID, r.Authority.UserID, r.ConversationID, r.RunID, r.Call.ID, operation, string(b)})
+	identity, _ := json.Marshal([]string{r.Authority.RuntimeID, r.Authority.TenantID, r.Authority.UserID, r.ConversationID, r.RunID, r.Call.ID, operation, string(b)})
 	hash := sha256.Sum256(identity)
 	out, err := a.Reads.ReadConnectionAccount(ctx, s, prepared.AccountKey, integration.ConnectionAccountReadRequest{RequestID: a.Family.Name + "-tool:" + hex.EncodeToString(hash[:]), Operation: operation, ContractSHA256: op.ContractSHA256, Payload: b})
 	if err != nil {
@@ -212,7 +212,7 @@ func (a *Adapter) Invoke(ctx context.Context, r sdk.Request) (sdk.Result, error)
 }
 
 func sourceMatches(source integration.ConnectionAccountReadSource, s integration.ConnectionAccountSubject, key string, op integration.ConnectionAccountReadOperation) bool {
-	return source.WorkspaceID == s.WorkspaceID && source.ConnectionKey == key && source.ConnectorKey != "" && source.ProviderKey != "" && source.AccountUpdatedAt != "" && source.Operation == op.Operation && source.ContractSHA256 == op.ContractSHA256
+	return source.TenantID == s.TenantID && source.ConnectionKey == key && source.ConnectorKey != "" && source.ProviderKey != "" && source.AccountUpdatedAt != "" && source.Operation == op.Operation && source.ContractSHA256 == op.ContractSHA256
 }
 
 type accountSummary struct {
@@ -257,7 +257,7 @@ func (a *Adapter) accounts(ctx context.Context, r sdk.Request, in discoveryArgum
 	}
 	accounts = append([]integration.ConnectionAccount(nil), accounts...)
 	sort.Slice(accounts, func(i, j int) bool { return accounts[i].Key < accounts[j].Key })
-	identity := []string{listSubject.WorkspaceID, listSubject.UserID, opKey}
+	identity := []string{listSubject.TenantID, listSubject.UserID, opKey}
 	for _, v := range accounts {
 		identity = append(identity, v.Key, v.UpdatedAt)
 	}
@@ -315,13 +315,13 @@ func (a *Adapter) accounts(ctx context.Context, r sdk.Request, in discoveryArgum
 }
 
 func listedAccount(v integration.ConnectionAccount, s integration.ConnectionAccountSubject) bool {
-	if v.WorkspaceID != s.WorkspaceID || v.Status != "active" || v.Readiness == nil || !v.Readiness.Available {
+	if v.TenantID != s.TenantID || v.Status != "active" || v.Readiness == nil || !v.Readiness.Available {
 		return false
 	}
 	if v.Scope == integration.ConnectionAccountScopePersonal {
 		return s.Access.Personal && v.OwnerUserID == s.UserID
 	}
-	return v.Scope == integration.ConnectionAccountScopeWorkspace && s.Access.Workspace && v.OwnerUserID == ""
+	return v.Scope == integration.ConnectionAccountScopeTenant && s.Access.Tenant && v.OwnerUserID == ""
 }
 
 func (a *Adapter) AuthorizeResult(ctx context.Context, r sdk.Request, out sdk.Result) error {

@@ -28,7 +28,7 @@ func New(repository Repository, catalog sdk.Catalog, connections sdk.ConnectionA
 	return &Service{repository, catalog, connections}, nil
 }
 func authority(a sdk.Authority) error {
-	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.WorkspaceID) == "" || strings.TrimSpace(a.UserID) == "" {
+	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.TenantID) == "" || strings.TrimSpace(a.UserID) == "" {
 		return &sdk.Error{Class: "forbidden", Code: "tools.settings.subject_required"}
 	}
 	return nil

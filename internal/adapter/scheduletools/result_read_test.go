@@ -30,7 +30,7 @@ func TestScheduleReceiptReadUsesCurrentDataGrantWithoutMutationOrCatalog(t *test
 		t.Run(key, func(t *testing.T) {
 			plans := &receiptPlanService{}
 			canWrite, canRead, checks := true, true, 0
-			authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "reader"}
+			authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "reader"}
 			adapter := &Adapter{Plans: plans, ProductKey: "agent", Catalog: catalogStub{{Key: "todo_list", ActionKey: "agent.conversation_tools.todo_list"}}, Authorize: func(_ context.Context, request sdk.Request) (sdk.Authorization, error) {
 				checks++
 				if !canWrite {

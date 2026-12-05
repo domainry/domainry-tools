@@ -24,7 +24,7 @@ const table = "_tools_user_preferences"
 
 func SchemaOwnership() []schemaownership.Table {
 	return []schemaownership.Table{{
-		Name: table, Owner: "tools/preferences", Kind: schemaownership.KindState, WorkspaceScope: schemaownership.ScopeWorkspace,
+		Name: table, Owner: "tools/preferences", Kind: schemaownership.KindState, TenantScope: schemaownership.ScopeTenant,
 		RetentionClass: schemaownership.RetentionUserErase, PrimaryKey: []string{"id"}, UniqueKey: []string{"owner_key", "tool_key"},
 		BoundedQueryPath: "exact owner and tool key", DeletionPolicy: "subject erasure removes personal tool preferences",
 	}}
@@ -53,10 +53,10 @@ func Migrations(renderer query.Renderer) ([]migration.Migration, error) {
 	return []migration.Migration{{Version: 1, Name: "tools_user_preferences", Statements: []string{statement}}}, nil
 }
 func owner(a sdk.Authority) (string, error) {
-	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.WorkspaceID) == "" || strings.TrimSpace(a.UserID) == "" {
+	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.TenantID) == "" || strings.TrimSpace(a.UserID) == "" {
 		return "", &sdk.Error{Class: "forbidden", Code: "tools.settings.subject_required"}
 	}
-	raw, _ := json.Marshal([]string{a.RuntimeID, a.WorkspaceID, a.UserID})
+	raw, _ := json.Marshal([]string{a.RuntimeID, a.TenantID, a.UserID})
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:]), nil
 }
