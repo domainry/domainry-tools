@@ -29,7 +29,7 @@ require (
 )
 
 require (
-	github.com/domainry/domainry-agent-sdk v0.1.87
+	github.com/domainry/domainry-agent-sdk v0.1.89
 	github.com/domainry/domainry-connector-sdk v0.1.27
 	github.com/domainry/domainry-foundation v0.2.39
 	github.com/domainry/domainry-identity-sdk v0.1.50
