@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	querymodel "github.com/domainry/domainry-query-sdk/model"
 	reportmodel "github.com/domainry/domainry-report-sdk/model"
 	sdk "github.com/domainry/domainry-tools-sdk"
 	tools "github.com/domainry/domainry-tools/internal/application/tool"
@@ -35,7 +36,7 @@ func (s *sourceFixture) ReportCatalog(ctx context.Context, q reportmodel.ReportC
 	if s.denied || a.UserID != "alice" {
 		return reportmodel.ReportCatalog{}, failure("forbidden", "denied")
 	}
-	return reportmodel.ReportCatalog{Reports: []reportmodel.ReportCatalogEntry{{Key: "sales", Name: "Sales", DefinitionVersion: s.definition, RowLimit: 100, Parameters: []reportmodel.ReportObjectSQLParameter{{Key: "minimum", Type: "integer", Default: json.Number("9007199254740993")}}}}}, nil
+	return reportmodel.ReportCatalog{Reports: []reportmodel.ReportCatalogEntry{{Key: "sales", Name: "Sales", DefinitionVersion: s.definition, RowLimit: 100, Parameters: []querymodel.Parameter{{Key: "minimum", Type: "integer", Default: json.Number("9007199254740993")}}}}}, nil
 }
 func (s *sourceFixture) QueryReport(ctx context.Context, q reportmodel.ReportObjectSQLRequest, a sdk.Authority) (reportmodel.ReportQueryResult, error) {
 	if _, err := s.ReportCatalog(ctx, reportmodel.ReportCatalogRequest{}, a); err != nil {

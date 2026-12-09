@@ -29,14 +29,15 @@ require (
 )
 
 require (
-	github.com/domainry/domainry-agent-sdk v0.1.89
+	github.com/domainry/domainry-agent-sdk v0.1.91
 	github.com/domainry/domainry-connector-sdk v0.1.27
 	github.com/domainry/domainry-foundation v0.2.39
 	github.com/domainry/domainry-identity-sdk v0.1.50
 	github.com/domainry/domainry-integration-sdk v0.1.32
 	github.com/domainry/domainry-knowledge-sdk v0.1.49
-	github.com/domainry/domainry-orm v0.1.36
-	github.com/domainry/domainry-report-sdk v0.1.33
+	github.com/domainry/domainry-orm v0.1.38
+	github.com/domainry/domainry-query-sdk v0.1.0
+	github.com/domainry/domainry-report-sdk v0.1.34
 	github.com/domainry/domainry-scheduler-sdk v0.1.31
 	modernc.org/sqlite v1.57.0
 )
